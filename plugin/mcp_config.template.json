@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "workbench": {
+      "command": "{{PYTHON_EXE}}",
+      "args": ["{{STUDIO_ROOT}}/workbench/mcp_app/server.py"],
+      "env": {
+        "JIMENG_STUDIO_ROOT": "{{STUDIO_ROOT}}",
+        "JIMENG_WB_HTML_PATH": "{{STUDIO_ROOT}}/workbench/mcp_app/dist/app.html",
+        "PYTHONIOENCODING": "utf-8"
+      }
+    }
+  }
+}

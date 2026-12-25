@@ -1,0 +1,39 @@
+{
+  "project_name": "示例项目_请替换为实际项目名",
+  "project_dir": "~/jimeng-studio/projects/YYYYMMDD_示例项目",
+  "profile": "default",
+  "canvas_name": "示例项目_画布",
+  "assets": [
+    {
+      "placeholder": "@图片1",
+      "path": "~/jimeng-studio/assets/characters/mentor_front.png",
+      "type": "image"
+    },
+    {
+      "placeholder": "@图片2",
+      "path": "~/jimeng-studio/assets/characters/mentor_full.png",
+      "type": "image"
+    },
+    {
+      "placeholder": "@音频1",
+      "path": "~/jimeng-studio/assets/voices/mentor_voice.mp3",
+      "type": "audio"
+    }
+  ],
+  "tasks": [
+    {
+      "act_label": "第1幕",
+      "title": "第1幕_黄金钩子与痛点",
+      "version": "v1",
+      "model": "dreamina_happywan",
+      "mode": "m2v",
+      "ratio": "16:9",
+      "resolution": "480P",
+      "duration": 20,
+      "credit_ceiling": 115,
+      "prompt_file": "~/jimeng-studio/projects/YYYYMMDD_示例项目/prompts/prompts_v1.md",
+      "prompt_block_index": 0,
+      "refs": ["@图片1", "@图片2", "@音频1"]
+    }
+  ]
+}

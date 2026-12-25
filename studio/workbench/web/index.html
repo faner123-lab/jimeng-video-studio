@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>即梦实时出片工作台 · Jimeng Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-main">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">JM</div>
+        <div>
+          <h1 class="brand-title">即梦实时出片工作台</h1>
+          <p class="brand-sub">
+            <span class="live-dot" id="live-dot" aria-hidden="true"></span>
+            <span id="live-status-text">每 2.5s 自动同步</span>
+            <span class="sep">·</span>
+            <span>Antigravity 直提直审 · 0 轮询</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary" id="btn-add-account">+ 绑定新账号</button>
+        <button type="button" class="btn btn-secondary" id="btn-refresh-accounts">刷新余额</button>
+        <button type="button" class="btn btn-secondary" id="btn-sync-canvases">同步即梦画布</button>
+        <button type="button" class="btn btn-icon" id="btn-theme-toggle" aria-label="切换浅色/深色主题" title="切换浅色/深色主题">◐</button>
+      </div>
+    </div>
+
+    <div class="accounts-strip" id="accounts-strip" aria-label="即梦账号积分余额">
+      <span class="account-placeholder">正在加载账号余额…</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid" aria-label="任务状态总览">
+      <button type="button" class="kpi-card" data-filter="group_running">
+        <span class="kpi-label">正在即梦生成</span>
+        <strong class="kpi-value kpi-running" id="kpi-running">0</strong>
+        <span class="kpi-hint">云端生成 / 下载 / 转写</span>
+      </button>
+      <button type="button" class="kpi-card" data-filter="group_prep">
+        <span class="kpi-label">准备 / 排队中</span>
+        <strong class="kpi-value kpi-prep" id="kpi-prep">0</strong>
+        <span class="kpi-hint">上传 / 草稿回读 / 核价</span>
+      </button>
+      <button type="button" class="kpi-card" data-filter="succeeded">
+        <span class="kpi-label">已完成</span>
+        <strong class="kpi-value kpi-ok" id="kpi-succeeded">0</strong>
+        <span class="kpi-hint">无水印原片 + 词级转写</span>
+      </button>
+      <button type="button" class="kpi-card" data-filter="group_attention">
+        <span class="kpi-label">需关注 / 拦截</span>
+        <strong class="kpi-value kpi-warn" id="kpi-attention">0</strong>
+        <span class="kpi-hint">超预算 / 超时可续等 / 失败</span>
+      </button>
+    </section>
+
+    <section class="toolbar" aria-label="任务筛选">
+      <div class="toolbar-left">
+        <input type="search" id="filter-query" class="input" placeholder="搜索项目、幕次、标题、nodeId…" aria-label="搜索任务">
+        <select id="filter-status" class="select" aria-label="按状态筛选">
+          <option value="">全部状态</option>
+          <option value="group_running">正在即梦生成</option>
+          <option value="group_prep">准备 / 排队中</option>
+          <option value="succeeded">已完成</option>
+          <option value="group_attention">需关注 / 拦截</option>
+          <option value="blocked_over_budget">超预算拦截</option>
+          <option value="timeout_recoverable">超时可续等</option>
+          <option value="failed">失败</option>
+          <option value="dry_run_ok">演练校验通过</option>
+        </select>
+        <select id="filter-profile" class="select" aria-label="按账号筛选">
+          <option value="">全部账号</option>
+        </select>
+      </div>
+      <div class="toolbar-right">
+        <div class="segmented" role="group" aria-label="列表视图模式">
+          <button type="button" class="seg-btn active" data-view="flat">全部任务行</button>
+          <button type="button" class="seg-btn" data-view="grouped">按项目分组</button>
+        </div>
+        <span class="count-badge" id="jobs-count">0 条任务</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div tabindex="0" role="region" aria-labelledby="jobs-table-caption" class="table-wrapper">
+        <table class="jobs-table" id="jobs-table">
+          <caption id="jobs-table-caption" class="sr-only">即梦多任务并发出片监控表</caption>
+          <thead>
+            <tr>
+              <th scope="col">项目与幕次</th>
+              <th scope="col">实时状态与耗时</th>
+              <th scope="col">规格与积分</th>
+              <th scope="col">即梦画布直达</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="jobs-tbody">
+            <tr class="empty-row">
+              <td colspan="5">暂无调度任务。提交新任务后，所有并行行会第一时间出现在这里，并提供一键直达即梦画布链接。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <details class="panel canvases-drawer" id="canvases-drawer" open>
+      <summary class="drawer-summary">
+        <span>最近即梦画布总览（跨账号直达）</span>
+        <span class="drawer-count" id="canvases-count">0 个画布</span>
+      </summary>
+      <div class="canvas-tabs" id="canvas-tabs" role="tablist" aria-label="按即梦账号筛选画布"></div>
+      <div class="canvases-grid" id="canvases-grid">
+        <p class="empty-hint">点击右上角「同步即梦画布」拉取各账号最近活跃画布。</p>
+      </div>
+    </details>
+  </main>
+
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <!-- Native Modal Dialog: Video Preview & QA -->
+  <dialog id="preview-dialog" class="modal modal-wide" closedby="any" aria-labelledby="preview-title">
+    <div class="modal-header">
+      <div>
+        <h1 id="preview-title" class="modal-title">成片预览与审片</h1>
+        <p id="preview-meta" class="modal-sub"></p>
+      </div>
+      <div class="modal-header-actions">
+        <a id="preview-canvas-link" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">打开即梦画布 ↗</a>
+        <button type="button" class="btn btn-secondary btn-sm" id="preview-open-folder">打开本地目录</button>
+        <form method="dialog">
+          <button type="submit" class="btn btn-icon" aria-label="关闭预览">✕</button>
+        </form>
+      </div>
+    </div>
+    <div class="modal-body preview-layout">
+      <div class="preview-media-col">
+        <div class="media-card">
+          <h2 class="section-mini-title">无水印原片播放</h2>
+          <video id="preview-video" controls preload="metadata" playsinline></video>
+          <p id="preview-ffprobe" class="mono-meta"></p>
+        </div>
+        <div class="media-card">
+          <h2 class="section-mini-title">12 帧关键帧质检拼图</h2>
+          <img id="preview-sheet" alt="12 帧关键帧质检拼图" loading="lazy">
+        </div>
+      </div>
+      <div class="preview-text-col">
+        <div class="media-card transcript-card">
+          <h2 class="section-mini-title">Whisper 词级转写（仅作辅助核对，需结合原声人工终判）</h2>
+          <div id="preview-transcript" class="transcript-box">加载中…</div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Live Log & Troubleshooting -->
+  <dialog id="log-dialog" class="modal modal-wide" closedby="any" aria-labelledby="log-title">
+    <div class="modal-header">
+      <div>
+        <h1 id="log-title" class="modal-title">任务日志与身份排障</h1>
+        <p id="log-meta" class="modal-sub"></p>
+      </div>
+      <div class="modal-header-actions">
+        <a id="log-canvas-link" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">打开即梦画布 ↗</a>
+        <button type="button" class="btn btn-secondary btn-sm" id="log-refresh-btn">立即刷新</button>
+        <form method="dialog">
+          <button type="submit" class="btn btn-icon" aria-label="关闭日志">✕</button>
+        </form>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="ids-grid" id="log-ids-grid"></div>
+      <div class="media-card">
+        <h2 class="section-mini-title">运行日志（最近 200 行）</h2>
+        <pre id="log-content" class="log-pre">暂无日志。</pre>
+      </div>
+      <details class="prompt-details">
+        <summary class="section-mini-title">查看最终提交提示词正文</summary>
+        <pre id="log-prompt" class="log-pre prompt-pre">暂无提示词。</pre>
+      </details>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Bind Additional Dreamina Account -->
+  <dialog id="add-account-dialog" class="modal modal-compact" closedby="any" aria-labelledby="add-account-title">
+    <div class="modal-header">
+      <div>
+        <h1 id="add-account-title" class="modal-title">绑定新的即梦账号</h1>
+        <p class="modal-sub">为新账号分配独立 profile（如 account2），不会覆盖已有账号。</p>
+      </div>
+      <div class="modal-header-actions">
+        <form method="dialog">
+          <button type="submit" class="btn btn-icon" aria-label="关闭绑定弹窗">✕</button>
+        </form>
+      </div>
+    </div>
+    <div class="modal-body">
+      <form id="add-account-form" class="form-stack">
+        <label class="field-label" for="new-profile-name">Profile 隔离名称（仅字母/数字/下划线/短横线）</label>
+        <input id="new-profile-name" class="input input-full" type="text" maxlength="32" placeholder="例如 account2" required pattern="[A-Za-z0-9_-]{1,32}" autofocus>
+        <label class="checkbox-row">
+          <input id="new-profile-force" type="checkbox">
+          <span>覆盖重绑已有 profile（仅在需要更换某个已有槽位的账号时勾选）</span>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="btn-start-login">生成官方授权链接</button>
+        </div>
+      </form>
+
+      <div id="login-challenge-box" class="challenge-box" hidden>
+        <p class="hint-callout">提示：建议把授权链接复制到浏览器<strong>无痕窗口</strong>打开，避免自动带入当前已登录的账号。</p>
+        <div class="challenge-actions">
+          <a id="login-verify-link" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">打开即梦官方授权页 ↗</a>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-login-link">复制授权链接</button>
+        </div>
+        <div class="id-box" id="login-user-code-wrap" hidden>
+          <span>备用网页验证码（userCode）</span>
+          <code id="login-user-code"></code>
+        </div>
+        <p id="login-poll-status" class="login-poll-status"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

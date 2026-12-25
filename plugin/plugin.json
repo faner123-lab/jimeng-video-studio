@@ -1,0 +1,13 @@
+{
+  "name": "jimeng-video-studio",
+  "displayName": "即梦出片工作台 & 爆款视频流水线",
+  "description": "Antigravity 单窗口全链路爆款视频生产插件：内置文案控度改写、PixRelay 静默生图、即梦 v4.1 总导演与本地精剪技能、三阶段自动路由规则，以及原生即梦出片工作台（多账号积分监控、多任务并行出片、一键直达画布、12 帧拼图与安全续等）。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开即梦出片工作台",
+    "帮我把这条参考爆款文案改写成原创高转化脚本",
+    "用即梦总导演技能从 0 到 1 带我做一条爆款视频"
+  ],
+  "version": "5.0.0",
+  "repository": "https://github.com/faner123-lab/jimeng-video-studio"
+}

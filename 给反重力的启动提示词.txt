@@ -1,0 +1,10 @@
+我要在反重力（Antigravity）里部署这套 v5.0「即梦半智能爆款视频流水线 + 即梦出片工作台」（全程只在反重力一个窗口里操作）。
+
+仓库地址：https://github.com/faner123-lab/jimeng-video-studio
+
+请你按下面顺序帮我自动装好并检查，不要让我手动找隐藏目录：
+
+1. 如果我电脑上还没有下载这个仓库，请先帮我 git clone 到合适目录（若网络受阻，只用一句话告诉我用浏览器下载 ZIP 后拖进对话）。
+2. 阅读仓库里的 INSTALL_FOR_AI.md，帮我运行对应系统的安装脚本（Windows 运行 install.ps1，Mac/Linux 运行 install.sh），自动装好工作台运行目录（~/jimeng-studio，或按我指定的盘符）以及 Antigravity 原生插件（~/.gemini/config/plugins/jimeng-video-studio/）。不要修改我的 config.json，也不要读取或打印任何密钥文件。
+3. 运行只读环境自检脚本 check_env.py，帮我逐项列出哪些已就绪、哪些还需要补装（如 Python 依赖包、ffmpeg、dreamina-canvas 1.6.0+、以及用于后台静默生图的 Codex CLI + PixRelay 注册命令 `npx -y pixrelay install --harness antigravity --scope user`）。
+4. 自检完成后告诉我：刷新/重启一次 Antigravity 即可在左侧栏和右侧栏看到「即梦出片工作台」，并直接用选择题问我这次想从哪一步开始：① 改写爆款文案 ② 用 PixRelay 设计原创 IP 定妆图/场景图 ③ 直接做即梦分镜策划与出片。
