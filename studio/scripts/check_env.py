@@ -223,33 +223,45 @@ def check_pixrelay_chain() -> dict[str, Any]:
 
 
 def check_studio_and_plugin() -> dict[str, Any]:
+    workbench_installed = (
+        not (STUDIO_ROOT / ".no_workbench").is_file()
+        and (STUDIO_ROOT / "workbench" / "mcp_app" / "server.py").is_file()
+    )
+
     required_studio = [
         "workbench/db.py",
-        "workbench/server.py",
-        "workbench/mcp_app/server.py",
-        "workbench/mcp_app/dist/app.html",
         "scripts/run_dreamina_job.py",
         "scripts/lint_prompts.py",
     ]
+    if workbench_installed:
+        required_studio.extend([
+            "workbench/server.py",
+            "workbench/mcp_app/server.py",
+            "workbench/mcp_app/dist/app.html",
+        ])
     studio_missing = [rel for rel in required_studio if not (STUDIO_ROOT / rel).is_file()]
 
-    required_plugin = ["plugin.json", "mcp_config.json"]
+    required_plugin = ["plugin.json"]
+    if workbench_installed:
+        required_plugin.append("mcp_config.json")
     plugin_missing = [rel for rel in required_plugin if not (PLUGIN_DIR / rel).is_file()]
 
     wb_online = False
-    try:
-        with urllib.request.urlopen(f"{WB_URL}/api/health", timeout=1.5) as resp:
-            wb_online = resp.status == 200
-    except Exception:
-        wb_online = False
+    if workbench_installed:
+        try:
+            with urllib.request.urlopen(f"{WB_URL}/api/health", timeout=1.5) as resp:
+                wb_online = resp.status == 200
+        except Exception:
+            wb_online = False
 
     return {
         "ok": (not studio_missing) and (not plugin_missing),
+        "workbench_installed": workbench_installed,
         "studio_root": str(STUDIO_ROOT),
         "studio_missing": studio_missing,
         "plugin_dir": str(PLUGIN_DIR),
         "plugin_missing": plugin_missing,
-        "workbench_url": WB_URL,
+        "workbench_url": WB_URL if workbench_installed else "",
         "workbench_online": wb_online,
     }
 
@@ -271,12 +283,19 @@ def build_hints(report: dict[str, Any]) -> list[str]:
             hints.append("安装 FFmpeg：sudo apt install ffmpeg")
 
     dm = report["dreamina"]
+    wb_installed = bool(report["studio_plugin"].get("workbench_installed"))
     if not dm["installed"]:
-        hints.append("请先安装即梦官方 CLI `dreamina-canvas` (1.6.0+)，再在工作台内点击「+ 绑定新账号」扫码登录")
+        if wb_installed:
+            hints.append("请先安装即梦官方 CLI `dreamina-canvas` (1.6.0+)，再在工作台内点击「+ 绑定新账号」扫码登录")
+        else:
+            hints.append("请先安装即梦官方 CLI `dreamina-canvas` (1.6.0+)，再运行 `dreamina-canvas auth login` 扫码登录")
     elif not dm["version_ok"]:
         hints.append("`dreamina-canvas` 版本低于 1.6.0，请运行：`dreamina-canvas update`")
     elif not (dm["account"] or {}).get("logged_in"):
-        hints.append("尚未登录即梦账号：可在 Antigravity 说「打开即梦出片工作台」点击「+ 绑定新账号」，或运行 `dreamina-canvas auth login`")
+        if wb_installed:
+            hints.append("尚未登录即梦账号：可在 Antigravity 说「打开即梦出片工作台」点击「+ 绑定新账号」，或运行 `dreamina-canvas auth login`")
+        else:
+            hints.append("尚未登录即梦账号：请运行 `dreamina-canvas auth login`（或在对话里让 Antigravity 发起设备授权）")
 
     pr = report["pixrelay"]
     if not pr["node_ok"]:
@@ -327,9 +346,12 @@ def print_human(report: dict[str, Any]) -> None:
     )
 
     st = report["studio_plugin"]
-    print(f"{mark(st['ok'])} 工作台目录: {st['studio_root']} (缺失 {len(st['studio_missing'])})")
+    print(f"{mark(st['ok'])} 运行目录: {st['studio_root']} (缺失 {len(st['studio_missing'])})")
     print(f"{mark(not st['plugin_missing'])} Antigravity 插件: {st['plugin_dir']} (缺失 {len(st['plugin_missing'])})")
-    print(f"[--] 浏览器伴侣工作台 {st['workbench_url']}: {'在线' if st['workbench_online'] else '未启动（提交任务时会自动拉起）'}")
+    if st.get("workbench_installed"):
+        print(f"[--] 浏览器伴侣工作台 {st['workbench_url']}: {'在线' if st['workbench_online'] else '未启动（提交任务时会自动拉起）'}")
+    else:
+        print("[--] 即梦出片工作台: 未安装（已选精简纯技能模式；随时可不带 --skip-workbench 重跑安装脚本开启）")
 
     if report["hints"]:
         print("\n建议补齐项：")

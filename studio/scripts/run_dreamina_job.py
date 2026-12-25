@@ -288,7 +288,13 @@ def _extract_meta_ids(payload: dict[str, Any] | None) -> tuple[str, str]:
     return str(meta.get("invocationId") or ""), str(meta.get("requestId") or "")
 
 
+def is_workbench_enabled() -> bool:
+    return not (STUDIO_ROOT / ".no_workbench").is_file() and (WORKBENCH_DIR / "server.py").is_file()
+
+
 def ensure_workbench() -> bool:
+    if not is_workbench_enabled():
+        return False
     try:
         with urllib.request.urlopen(f"{WORKBENCH_URL}/api/health", timeout=1.5) as resp:
             if resp.status == 200:
@@ -1076,8 +1082,9 @@ def cmd_submit(args: argparse.Namespace) -> int:
         print("DRY-RUN PASS (0 network writes, 0 credits consumed).")
         return 0
 
-    # 4) Ensure live Workbench is running
-    if not args.no_workbench:
+    # 4) Ensure live Workbench is running (only if installed / enabled)
+    wb_enabled = is_workbench_enabled()
+    if (not args.no_workbench) and wb_enabled:
         wb_ok = ensure_workbench()
         if wb_ok:
             print(f"[WORKBENCH] Live dashboard: {WORKBENCH_URL}")
@@ -1406,7 +1413,8 @@ def cmd_submit(args: argparse.Namespace) -> int:
 
     # 8) Concise wakeup summary for Antigravity
     print(f"\n=== BATCH SUMMARY ({batch_id}) ===")
-    print(f"Workbench: {WORKBENCH_URL}")
+    if wb_enabled:
+        print(f"Workbench: {WORKBENCH_URL}")
     print(f"Canvas: {canvas_url}")
     ok_cnt = 0
     for r in final_results:
@@ -1473,6 +1481,9 @@ def cmd_accounts(args: argparse.Namespace) -> int:
 
 
 def cmd_ensure_workbench(_args: argparse.Namespace) -> int:
+    if not is_workbench_enabled():
+        print("workbench=disabled (installed in skills-only mode)")
+        return 0
     ok = ensure_workbench()
     print(f"workbench={'up' if ok else 'down'} url={WORKBENCH_URL}")
     return 0 if ok else 1
